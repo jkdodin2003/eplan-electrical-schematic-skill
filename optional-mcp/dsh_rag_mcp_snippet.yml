@@ -1,0 +1,34 @@
+# 可选：为 DeepSeek Harness 挂载免费公开 EPLAN 2026/2027 文档 RAG MCP（零本机 EPLAN 依赖）
+# 使用方法：先备份 C:\Users\<你的用户名>\.dsh\profiles\desktop\cordis.patch.yml，
+# 再将下方片段追加到文件末尾，重启 DeepSeek Harness 即可生效（需本机可用 npx）。
+# 注意：本 Skill 已内置纯 Python 零依赖脚本 scripts/query_eplan_docs.py 实现同等查询，不配本 MCP 也完全正常！
+
+- insert:
+    - id: mcp-eplan-wiki-2027
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: eplan-wiki-2027
+        transport: stdio
+        command: 'cmd.exe'
+        args:
+          - '/c'
+          - 'npx'
+          - '-y'
+          - 'mcp-remote'
+          - 'https://rag2027.covaga.xyz/mcp'
+        toolCallTimeoutMs: 60000
+
+- insert:
+    - id: mcp-eplan-rag-2026
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: eplan-rag-2026
+        transport: stdio
+        command: 'cmd.exe'
+        args:
+          - '/c'
+          - 'npx'
+          - '-y'
+          - 'mcp-remote'
+          - 'https://rag2026.covaga.xyz/mcp'
+        toolCallTimeoutMs: 60000

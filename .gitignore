@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.exe
+*.dll
+*.pdb
+_net8_build_*/
+*.elk
+*.edb/
+*.zw1
+*.pdf
+*.png
+*.tsv
+.DS_Store
+Thumbs.db
