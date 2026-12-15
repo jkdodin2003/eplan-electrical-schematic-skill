@@ -16,10 +16,14 @@
 
 ## 二、电气制图与拓扑高频报错自修复字典
 
+先记录完整代码、原始消息、报错对象和 EPLAN 版本。代码与描述冲突或找不到对应版本说明时，保留图纸并标记需复核，不自动改动。
+
+
 | 报错现象 / 代码 | 根因 | 真机验证的根治方法 |
 | :--- | :--- | :--- |
 | **`007-009`：线圈无匹配触点** | 放了线圈但未放对应触点，或主/辅功能标记错误、设备标号拼写不一致 | 补齐真实受控回路触点；线圈 `IsMainFunction = true`，触点 `false` 且 `f.Name` 完全一致 |
-| **`007-019`：连接点导线超限（> 2 根）** | 母线 T 分支未用菊花链点布线，或末端仍放 T 节点 | T 节点用 `TLRU`/`TLRO` 变体 `0` + `SymbolWiringType = POINT_WIRING`；末端改拐角 `CO`；母排 `BCP2` 调大 `MaxConnectionCount` |
+| **[`P007019`](https://www.eplan.help/en-us/Infoportal/Content/Plattform/2025/Content/htm/messages_p_007019.htm)** | 受保护的主功能或主端子新增或修改的功能不符合所分配部件的功能模板 | 定位报错对象，对比其功能定义、改动与部件功能模板；核对选型后纠正不匹配项。不按此代码重画 T 节点或提高连接限制。 |
+| **[`P005025`](https://www.eplan.help/en-us/Infoportal/Content/Plattform/2026/Content/htm/messages_p_005025.htm)** | 连接点实际连接超过该点配置的目标数量 | 核对网表、Number of targets 和实物接线限制。不存在通用的“两根线”判据；不要仅为清警告提高限制。 |
 | **热继电器 `FT3` 接线逻辑警告** | 进线引脚默认类型非普通接线点 | 引脚 `1, 3, 5` 设 `fr.Properties.FUNC_LOGDEF_TYPE[p] = (int)Pin.ConnPointType.Wireing;` |
 | **缺少端子排定义** | 放了端子但未在项目级建端子排定义 | 首次使用某端子排 `strip` 时创建未放置主功能：`FunctionDefinition == "端子排定义"`（或 `"Terminal strip definition"`），`Name = "-" + strip` |
 | **PE 导线连普通端子报电位冲突** | 接地端子未切换 PE 功能定义 | 设 `FunctionDefinition` 为 `"PE terminal, 2 connection points"` 或引脚 `PinPotential = PE` |

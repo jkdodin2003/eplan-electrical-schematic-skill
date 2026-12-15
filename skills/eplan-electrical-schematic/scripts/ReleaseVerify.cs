@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using Eplan.EplApi.Base;
 using Eplan.EplApi.DataModel;
@@ -27,15 +28,16 @@ class Job
             throw new ArgumentException("Usage: <srcElk> <projectTitle> <deliverDir> <restoreDir> <zw1Name> <pdfName>");
 
         string srcElk = Path.GetFullPath(args[0]);
-        string projectTitle = args[1];
+        string projectTitle = CheckLeaf(args[1], null, "restore project title");
         string deliverDir = Path.GetFullPath(args[2]);
         string restoreDir = Path.GetFullPath(args[3]);
-        string zw1Name = args[4];
-        string pdfName = args[5];
+        string zw1Name = CheckLeaf(args[4], ".zw1", "backup filename");
+        string pdfName = CheckLeaf(args[5], ".pdf", "PDF filename");
+        ValidateReleasePaths(srcElk, deliverDir, restoreDir);
 
         Directory.CreateDirectory(deliverDir);
         string zw1Path = Path.Combine(deliverDir, zw1Name);
-        if (File.Exists(zw1Path)) File.Delete(zw1Path);
+
 
         // 1. 生成完整自包含 .zw1 备份包
         new Backup().Project(
@@ -51,12 +53,11 @@ class Job
             true,  // bIncludeMasterData
             true   // bIncludeReferencedData
         );
-        if (!File.Exists(zw1Path) || new FileInfo(zw1Path).Length == 0)
-            throw new IOException("Backup failed: " + zw1Path);
-        Console.WriteLine("BACKUP OK: " + zw1Path + " (" + new FileInfo(zw1Path).Length + " bytes)");
+        RequireNonemptyFile(zw1Path, "Backup");
+        Console.WriteLine("BACKUP OK: " + zw1Path + " (" + new FileInfo(zw1Path).Length + " bytes) SHA256=" + ComputeSha256(zw1Path));
 
         // 2. 全新目录独立还原
-        if (Directory.Exists(restoreDir)) Directory.Delete(restoreDir, true);
+
         Directory.CreateDirectory(restoreDir);
         new Restore().Project(
             new StringCollection { zw1Path },
@@ -101,6 +102,8 @@ class Job
             File.WriteAllLines(checkTsv, rows, new UTF8Encoding(true));
 
             var conns = new DMObjectsFinder(p).GetConnections(null);
+            if (p.Pages.Length == 0)
+                throw new InvalidDataException("Restored project contains 0 pages.");
             int fnCount = p.Pages.Sum(pg => pg.Functions.Length);
             Console.WriteLine(string.Format(
                 "RESTORED AUDIT | Pages={0} | Functions={1} | Conns={2} | Errors={3} | Warnings={4} | Hints={5}",
@@ -110,13 +113,103 @@ class Job
                 throw new InvalidDataException("Restored Standard check FAILED! See: " + checkTsv);
 
             string finalPdf = Path.Combine(deliverDir, pdfName);
-            if (File.Exists(finalPdf)) File.Delete(finalPdf);
+            if (File.Exists(finalPdf) || Directory.Exists(finalPdf))
+                throw new IOException("Refusing to overwrite: " + finalPdf);
             new Export().PdfProject(p, "", finalPdf, Export.DegreeOfColor.Color, false, "zh_CN", false);
-            Console.WriteLine("FINAL PDF OK: " + finalPdf + " (" + new FileInfo(finalPdf).Length + " bytes)");
+            RequireNonemptyFile(finalPdf, "PDF export");
+            RequirePdfHeader(finalPdf);
+            Console.WriteLine("FINAL PDF OK: " + finalPdf + " (" + new FileInfo(finalPdf).Length + " bytes) SHA256=" + ComputeSha256(finalPdf));
         }
         finally
         {
             p.Close();
+        }
+    }
+    private static void RequireNonemptyFile(string path, string step)
+    {
+        if (!File.Exists(path) || new FileInfo(path).Length == 0)
+            throw new IOException(step + " produced no usable file: " + path);
+    }
+
+    private static string CheckLeaf(string value, string extension, string label)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value != value.Trim() ||
+            value.EndsWith(".", StringComparison.Ordinal) ||
+            value.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+            value.IndexOfAny(new[] { '/', '\\', ':' }) >= 0 ||
+            value == "." || value == ".." || Path.IsPathRooted(value) ||
+            (extension != null &&
+             !string.Equals(Path.GetExtension(value), extension, StringComparison.OrdinalIgnoreCase)))
+            throw new ArgumentException("Invalid " + label + ": use a plain name" +
+                (extension == null ? "." : " ending in " + extension + "."));
+
+        // Windows device names may be rejected even if a filename has an extension.
+        string stem = value.Split('.')[0].TrimEnd(' ').ToUpperInvariant();
+        if (new[] { "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$" }.Contains(stem) ||
+            (stem.Length == 4 && (stem.StartsWith("COM", StringComparison.Ordinal) ||
+                                 stem.StartsWith("LPT", StringComparison.Ordinal)) &&
+             "123456789¹²³".Contains(stem[3])))
+            throw new ArgumentException("Reserved Windows name for " + label + ".");
+        return value;
+    }
+
+    private static bool SameOrInside(string child, string root)
+    {
+        char[] seps = { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar };
+        string c = child.TrimEnd(seps);
+        string r = root.TrimEnd(seps);
+        return string.Equals(c, r, StringComparison.OrdinalIgnoreCase) ||
+               c.StartsWith(r + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void RejectReparseAncestors(string path)
+    {
+        for (DirectoryInfo cur = new DirectoryInfo(path); cur != null; cur = cur.Parent)
+        {
+            if (cur.Exists && (cur.Attributes & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("Do not use a junction or symbolic link for a release path: " + cur.FullName);
+        }
+    }
+
+    private static void ValidateReleasePaths(string src, string destination, string restore)
+    {
+        if (!string.Equals(Path.GetExtension(src), ".elk", StringComparison.OrdinalIgnoreCase) || !File.Exists(src))
+            throw new ArgumentException("Source must be an existing .elk project link.");
+        if ((File.GetAttributes(src) & FileAttributes.ReparsePoint) != 0)
+            throw new IOException("Do not use a symlink as the source .elk.");
+        RejectReparseAncestors(Path.GetDirectoryName(src));
+        RejectReparseAncestors(destination);
+        RejectReparseAncestors(restore);
+        string edb = Path.ChangeExtension(src, ".edb");
+        if (SameOrInside(destination, restore) || SameOrInside(restore, destination) ||
+            SameOrInside(src, destination) || SameOrInside(src, restore) ||
+            SameOrInside(destination, edb) || SameOrInside(restore, edb))
+            throw new ArgumentException("Source, release and scratch restore paths must not overlap.");
+        if (Directory.Exists(destination) || File.Exists(destination) ||
+            Directory.Exists(restore) || File.Exists(restore))
+            throw new IOException("Release and restore directories must both be new. Use fresh per-run paths; nothing was removed.");
+    }
+
+    private static void RequirePdfHeader(string pdf)
+    {
+        using (var stream = File.OpenRead(pdf))
+        {
+            byte[] header = Encoding.ASCII.GetBytes("%PDF-");
+            foreach (byte expected in header)
+                if (stream.ReadByte() != expected)
+                    throw new InvalidDataException("Export did not produce a PDF: " + pdf);
+        }
+    }
+
+    private static string ComputeSha256(string path)
+    {
+        using (var sha = SHA256.Create())
+        using (var stream = File.OpenRead(path))
+        {
+            byte[] hash = sha.ComputeHash(stream);
+            var sb = new StringBuilder(hash.Length * 2);
+            foreach (byte b in hash) sb.Append(b.ToString("x2"));
+            return sb.ToString();
         }
     }
 }

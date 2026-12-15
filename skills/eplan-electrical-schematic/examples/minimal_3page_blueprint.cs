@@ -171,7 +171,7 @@ class Job
         return f;
     }
 
-    // 铁律 5：T 节点使用 POINT_WIRING 顺向菊花链，保证每个连接点 <= 2 线
+    // 铁律 5：T 节点使用 POINT_WIRING 顺向菊花链（按实际网表、Number of targets 与器件限制复核）
     static void PlaceRoute(Page pg, string sym, int v, double x, double y)
     {
         var o = new SymbolReference();

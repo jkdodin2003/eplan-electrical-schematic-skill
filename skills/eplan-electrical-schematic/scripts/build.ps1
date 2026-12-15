@@ -9,17 +9,24 @@
     .\build.ps1 -Module ProbeSymbols -JobArgs "C:\Work\_probe.elk"
     .\build.ps1 -Module BuildProject -SourceDir "C:\Work" -JobArgs "C:\Work\Demo.elk" "C:\Work" "C:\Work\qa"
 #>
+[CmdletBinding(PositionalBinding = $false)]
 param(
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory = $true, Position = 0)]
     [string]$Module,
 
     [string]$PlatformBin = "",
     [string]$VariantBin = "",
     [string]$SourceDir = "",
 
+    [string[]]$JobArgs = @(),
+
     [Parameter(ValueFromRemainingArguments = $true)]
-    [string[]]$JobArgs
+    [string[]]$RemainingArgs = @()
 )
+
+$allJobArgs = @()
+if ($JobArgs) { $allJobArgs += $JobArgs }
+if ($RemainingArgs) { $allJobArgs += $RemainingArgs }
 
 $ErrorActionPreference = 'Stop'
 $scriptDir = $PSScriptRoot
@@ -94,7 +101,7 @@ if (-not $isNet8) {
     & $csc /nologo /target:exe /platform:x64 /codepage:65001 $references "/out:$appPath" $srcFiles
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-    & $appPath @JobArgs
+    & $appPath @allJobArgs
     exit $LASTEXITCODE
 } else {
     # ---------------- EPLAN 2027+ (.NET 8, *Netu.dll) ----------------
@@ -142,6 +149,6 @@ $refXml  </ItemGroup>
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     $appPath = Join-Path $tmpProjDir ("bin\Release\net8.0-windows\" + $Module + ".exe")
-    & $appPath @JobArgs
+    & $appPath @allJobArgs
     exit $LASTEXITCODE
 }

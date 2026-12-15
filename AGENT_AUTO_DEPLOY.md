@@ -12,15 +12,9 @@
 powershell -ExecutionPolicy Bypass -File .\deploy.ps1
 ```
 
-该脚本将**安全且无破坏地**完成：
-1. 将 `skills\eplan-electrical-schematic` 完整安装到：
-   - `%USERPROFILE%\.dsh\skills\eplan-electrical-schematic`（DeepSeek Harness 默认技能目录）
-   - `%USERPROFILE%\.agents\skills\eplan-electrical-schematic`（通用 Agent 技能兼容目录）
-   - 若存在 `%USERPROFILE%\.codex`，同步安装到 `%USERPROFILE%\.codex\skills\eplan-electrical-schematic`
-2. 校验 `SKILL.md` 及核心脚本与参考手册是否全部落盘完整；
-3. 自动执行 `scripts\preflight_check.ps1` 扫描本机 EPLAN 版本（2022–2026 `.NET Framework *u.dll` 或 2027+ `.NET 8 *Netu.dll`）、C# 编译器、公共模板 `.zw9` / 图框 `.fn1` / 宏 `.ema` 路径以及 Python 视觉质检库；
-4. 若本机检测到 EPLAN 与编译器，自动跑一次**零破坏、不启动 EPLAN 进程**的 `ReflectIds` 只读编译冒烟测试，验证离线原生 API 编译链路 100% 打通！
+默认首次安装到 `%USERPROFILE%\.agents\skills\eplan-electrical-schematic`；DeepSeek Harness 用 `-Target DeepSeek` 安装到 `.dsh\skills`。已有目标目录或通用安装发现旧 `.codex\skills\eplan-electrical-schematic` 时，脚本停止，不覆盖、不合并。保留旧目录，并先备份用户改动，再单独迁移；不要把备份留在技能扫描目录内。
 
+脚本先核对核心文件，再暂存并校验复制。环境体检、可选的 ReflectIds 检查和实际 Agent 加载是不同结果；安装后用新会话核对技能来源、版本及调用，不以复制成功代替。
 ---
 
 ## 步骤 2：补齐 Python 视觉质检依赖（强烈推荐）
@@ -36,10 +30,10 @@ powershell -ExecutionPolicy Bypass -File .\deploy.ps1
 
 ## 步骤 3：测试零依赖云端 EPLAN 官方文档 RAG（只读验证）
 
-执行一次轻量测试，确认网络可访问免费公开的 2027 FTS5 官方文档检索（无需任何 MCP 进程与 Token）：
+下例使用默认安装路径；DeepSeek 目标请改用实际的 `.dsh\skills` 路径。执行一次轻量测试，确认网络可访问免费公开的 2027 FTS5 官方文档检索（无需任何 MCP 进程与 Token）：
 
 ```powershell
-python "$env:USERPROFILE\.dsh\skills\eplan-electrical-schematic\scripts\query_eplan_docs.py" "PagePropertyList" --top 2
+python "$env:USERPROFILE\.agents\skills\eplan-electrical-schematic\scripts\query_eplan_docs.py" "PagePropertyList" --top 2
 ```
 - 如果是纯内网环境无法访问外网，也完全不影响主制图功能——直接使用本地 `ProbeSymbols.cs` 与 `ReflectIds.cs` 实测本机 EPLAN 即可。
 

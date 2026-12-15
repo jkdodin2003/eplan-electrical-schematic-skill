@@ -69,11 +69,16 @@ $pyPackages = [ordered]@{
     numpy      = $false
 }
 if ($pyCmd) {
-    $pyVersion = (& python --version 2>&1) -join " "
-    foreach ($pkg in @($pyPackages.Keys)) {
-        & python -c "import $pkg" 2>$null
-        if ($LASTEXITCODE -eq 0) { $pyPackages[$pkg] = $true }
-    }
+    try {
+        $pyVerOut = (& python --version 2>$null) -join " "
+        if ($LASTEXITCODE -eq 0) {
+            $pyVersion = $pyVerOut
+            foreach ($pkg in @($pyPackages.Keys)) {
+                & python -c "import $pkg" 2>$null
+                if ($LASTEXITCODE -eq 0) { $pyPackages[$pkg] = $true }
+            }
+        }
+    } catch { }
 }
 
 $runningEplan = @(Get-Process -Name "EPLAN","W3u" -ErrorAction SilentlyContinue | Select-Object Name, Id)

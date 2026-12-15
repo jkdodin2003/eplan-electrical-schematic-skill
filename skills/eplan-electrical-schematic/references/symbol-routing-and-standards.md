@@ -38,7 +38,7 @@
 | 类别 | 符号名 | 用途与关键配置 |
 | :--- | :--- | :--- |
 | **拐角节点** | `CO` | 4 个变体控制 90° 转向（常见 `v=1` 上转右，`v=2` 上转左，`v=3` 左转下，`v=0` 右转下，以 `ProbeSymbols` 实测为准） |
-| **T 型分支节点** | `TLRU`（向下）/ `TLRO`（向上） | **铁律**：变体 `0` + `SymbolWiringType = SymbolReference.PointVariant.POINT_WIRING` 顺向菊花链，单引脚 ≤ 2 线 |
+| **T 型分支节点** | `TLRU`（向下）/ `TLRO`（向上） | **铁律**：变体 `0` + `SymbolWiringType = SymbolReference.PointVariant.POINT_WIRING` 顺向菊花链，按实际网表与器件接线限制复核 |
 | **电位定义点** | `PCP` | 电源源头（`L1/L2/L3/N/PE`），`Variant 3` 向右出线；设 `PotentialName` 与 `POTENTIAL_TYPE` |
 | **跨页中断点** | `BP` | 跨页延续（如 `L+` / `M`），两端 `VisibleName` 完全一致 + `new NameService(pg).AdjustFullName(bp)` |
 | **无图符连接定义点** | `CDPNG` | 承载线号（`31011`）、线色、线径、线型及彩色笔宽，图面最整洁 |
@@ -48,7 +48,7 @@
 
 ## 3. 自动连线零报错五大拓扑铁律
 
-1. **T 节点菊花链原则**：中间分支放 `TLRU`/`TLRO`（`v=0` + `POINT_WIRING`），**最后一个分支点必须放拐角 `CO`**（杜绝悬空腿和 `007-019` 超 2 线报错）。
+1. **T 节点菊花链原则**：中间分支放 `TLRU`/`TLRO`（`v=0` + `POINT_WIRING`），**最后一个分支点必须放拐角 `CO`**（检查无悬空腿并复核实际网表；不得用此规则处理 `P007019`，该代码指向部件功能模板）。
 2. **主/辅功能配对与触点映像**：线圈 `IsMainFunction = true`，主/辅触点 `IsMainFunction = false` 且同标号；`Generate().Connections` 后设置 `coil.ContactImage.AutoAlign = false; Location = P(colX, yBot - 9.0);`。
 3. **热继电器 `FT3` 引脚修正**：进线引脚 `1, 3, 5` 设 `FUNC_LOGDEF_TYPE[p] = (int)Pin.ConnPointType.Wireing`。
 4. **端子排定义 + PE 端子规范**：首次使用端子排 `strip` 时在项目级创建未放置的「端子排定义」/ `"Terminal strip definition"` 主功能；PE 端子切 `"PE terminal, 2 connection points"`（或设 `PinPotential = PE`）；同排仅首端显排号 `20010`，其余仅显端子号 `20030`。
