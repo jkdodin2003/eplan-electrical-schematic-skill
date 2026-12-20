@@ -39,7 +39,23 @@ class Job
         string zw1Path = Path.Combine(deliverDir, zw1Name);
 
 
-        // 1. 生成完整自包含 .zw1 备份包
+        // 1. 生成完整自包含 .zw1 备份包（兼容 EPLAN 2.7–2.9 与 2022–2027）
+#if EPLAN_LEGACY_2X
+        new Backup().Project(
+            srcElk,
+            projectTitle,
+            deliverDir,
+            zw1Name,
+            Backup.Type.MakeBackup,
+            Backup.Medium.Disk,
+            0.0,
+            Backup.Amount.All,
+            false, // bCompressPrj
+            true,  // bInclExtDocs
+            true,  // bInclImages
+            true   // bCopyReferencedData
+        );
+#else
         new Backup().Project(
             srcElk,
             projectTitle,
@@ -53,16 +69,17 @@ class Job
             true,  // bIncludeMasterData
             true   // bIncludeReferencedData
         );
+#endif
         RequireNonemptyFile(zw1Path, "Backup");
         Console.WriteLine("BACKUP OK: " + zw1Path + " (" + new FileInfo(zw1Path).Length + " bytes) SHA256=" + ComputeSha256(zw1Path));
 
-        // 2. 全新目录独立还原
+        // 2. 全新目录独立还原（使用纯净 projectTitle，避免临时后缀污染标题栏、书签与 PDF 元数据）
 
         Directory.CreateDirectory(restoreDir);
         new Restore().Project(
             new StringCollection { zw1Path },
             restoreDir,
-            projectTitle + "_独立还原核验",
+            projectTitle,
             false,
             true
         );

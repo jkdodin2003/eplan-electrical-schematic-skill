@@ -1,6 +1,6 @@
-# EPLAN Electric P8 无头离线 API 架构与全版本兼容手册 (2022–2027)
+# EPLAN Electric P8 无头离线 API 架构与全版本兼容手册 (2.7–2.9 & 2022–2027)
 
-> 融合了多套 0 错 0 警工业 EPLAN 交付工程架构与社区实测的 EPLAN 2022–2027 跨代运行时规范。
+> 融合了多套 0 错 0 警工业 EPLAN 2.9 / 2022–2027 交付工程架构与开源社区实测的跨代运行时规范。
 
 ---
 
@@ -8,18 +8,19 @@
 
 | 路线 | 机制 | 许可与环境要求 | 推荐场景 |
 | :--- | :--- | :--- | :--- |
-| **路线 A：离线 64 位原生 API EXE（默认首选）** | 用 `csc.exe` / `dotnet` 编译调用 `Eplan.EplApi.Starter` + `EplApplication` + `DataModel`，配合 `QuietMode = ShowNoDialogs` 无头运行 | 本机装有 EPLAN（2022–2027） | **95% 制图/重构/发布场景**。强类型秒级报错、10 秒生成整套多页 0 错 0 警图纸、零弹窗、零 MCP 进程风险 |
+| **路线 A：离线 64 位原生 API EXE（默认首选）** | 用 `csc.exe` / `dotnet` 编译调用 `Eplan.EplApi.Starter` + `EplApplication` + `DataModel`，配合 `QuietMode = ShowNoDialogs` 无头运行 | 本机装有 EPLAN（2.7–2.9 或 2022–2027） | **95% 制图/重构/发布场景**。强类型秒级报错、10 秒生成整套多页 0 错 0 警图纸、零弹窗、零 MCP 进程风险 |
 | **路线 B：内嵌脚本 + 运行时反射（无 API 许可备选）** | 通过 `ExecuteScript` 在 EPLAN 内执行 C#，用 `FindType()` 反射访问 `DataModel`/`HEServices`/`EServices` | 无需额外 API 许可 | 仅限客户环境无离线 API 编译权限或需在已打开的 EPLAN 内做轻改造（严守 C# 5 语法底线！） |
 | **路线 C：宿主 AddIn 动态调度** | 实现 `IEplAddIn` + `IEplAction` 编译为 `Eplan.EplAddIn.*.dll` 加载进 EPLAN | 需匹配 EPLAN 运行时（2026=.NET 4.8.1，2027=.NET 8） | 必须依托 GUI 宿主环境批量调度复杂报表/交互功能 |
 | **路线 D：本地 `eplan-mcp` + 远程 RAG MCP（按需增强）** | Python MCP 经 `pythonnet` + `EplanRemoteClient` 驱动运行中的 EPLAN | 需 EPLAN 2024–2027、开启「远程访问」、安装 `pythonnet` | 仅在用户明确要求“开着 EPLAN 窗口边看边让 AI 交互微调”时启用（详见 `optional-mcp/`） |
 
 ---
 
-## 2. EPLAN 2022–2027 跨代运行时与程序集铁律（防 `TypeLoadException` / `BadImageFormatException`）
+## 2. EPLAN 2.7–2.9 与 2022–2027 跨代运行时与程序集铁律（防 `TypeLoadException` / `BadImageFormatException`）
 
 | EPLAN 版本 | 底层 .NET 运行时 | 正确的托管 API 程序集 | 识别特征（检查 `Platform\<ver>\Bin`） |
 | :--- | :--- | :--- | :--- |
-| **2022 – 2026** | **.NET Framework 4.8.1** (`v4.0.30319`) | `Eplan.EplApi.*u.dll`（如 `DataModelu.dll`） | 目录中**不存在** `*Netu.dll` |
+| **2.7 – 2.9** | **.NET Framework 4.x** (`v4.0.30319`) | `Eplan.EplApi.*u.dll`（加 `/define:EPLAN_LEGACY_2X`） | 目录版本号以 `2.` 开头，详见 [`eplan-29-compat.md`](./eplan-29-compat.md) |
+| **2022 – 2026** | **.NET Framework 4.8.1** (`v4.0.30319`) | `Eplan.EplApi.*u.dll`（如 `DataModelu.dll`） | 目录中**不存在** `*Netu.dll` 且版本号 ≥ `2022` |
 | **2027+** | **.NET 8 (`net8.0-windows`)** | `Eplan.EplApi.*Netu.dll`（如 `DataModelNetu.dll`） | 目录中存在 `Eplan.EplApi.*Netu.dll` 与 `Grpc.Net.Client.dll` |
 
 - **绝对禁忌 1**：在 EPLAN 2027 目录中，`Eplan.EplApi.*u.dll` 是混合模式 **native twin**，绝不能当作托管程序集引用或 `Assembly.Load`，否则直接抛出 `BadImageFormatException`！
@@ -36,6 +37,7 @@
 2. **`[MethodImpl(MethodImplOptions.NoInlining)]` 隔离 `Work()`**：必须在 `Main()` 先完成 `AssemblyResolver.SetBinPaths()` + `PinToEplan()` 后，再进入 `Work()`，防止 CLR JIT 提前解析 `DataModel` 抛出 `FileNotFoundException`。
 3. **`QuietMode.ShowNoDialogs` + `finally { app.Exit(); }`**：彻底屏蔽阻塞弹窗，且无论是否抛异常都必须安全退出以释放 `.edb` 锁和许可证。
 4. **`using (var step = new LockingStep())`**：所有写入与建库操作必须在事务锁内串行执行；同时**切勿把未关闭的 EPLAN GUI 与离线 EXE 同时指向同一个 `.elk/.edb`**。
+5. **身份隔离（`EPLAN_CUSTOM_USER`）**：`NativeRunner.cs` 在 `app.Init()` 之前支持通过环境变量 `EPLAN_CUSTOM_USER` 覆盖 `app.User`，改客户老图或做净版交付时可彻底防止本机 Windows 用户名写入页属性 `11022` 与 PDF 元数据。
 
 ---
 

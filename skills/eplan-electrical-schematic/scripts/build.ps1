@@ -1,9 +1,10 @@
 ﻿<#
 .SYNOPSIS
-    EPLAN Electric P8 (2022–2027) 全版本离线原生 API 编译运行器。
+    EPLAN Electric P8 (2.7–2.9 / 2022–2027) 全版本离线原生 API 编译运行器。
     自动探测：
-      - EPLAN 2022–2026 (.NET Framework 4.8.1, Eplan.EplApi.*u.dll) -> 使用 64 位 csc.exe 编译；
-      - EPLAN 2027+     (.NET 8, Eplan.EplApi.*Netu.dll)            -> 自动生成临时 net8.0-windows 工程用 dotnet build 编译（绝不误引 native *u.dll！）。
+      - EPLAN 2.7–2.9   (.NET Framework 4.x,   Eplan.EplApi.*u.dll)    -> 使用 64 位 csc.exe 编译并定义 EPLAN_LEGACY_2X；
+      - EPLAN 2022–2026 (.NET Framework 4.8.1, Eplan.EplApi.*u.dll)    -> 使用 64 位 csc.exe 编译；
+      - EPLAN 2027+     (.NET 8, Eplan.EplApi.*Netu.dll)               -> 自动生成临时 net8.0-windows 工程用 dotnet build 编译（绝不误引 native *u.dll！）。
 .EXAMPLE
     .\build.ps1 -Module ReflectIds
     .\build.ps1 -Module ProbeSymbols -JobArgs "C:\Work\_probe.elk"
@@ -72,10 +73,26 @@ if (-not (Test-Path $runnerPath)) { $runnerPath = Join-Path $scriptDir "NativeRu
 
 $outDir = Split-Path -Parent $sourcePath
 $isNet8 = @(Get-ChildItem -Path $PlatformBin -Filter "Eplan.EplApi.*Netu.dll" -ErrorAction SilentlyContinue).Count -gt 0
+$verFolder = Split-Path -Leaf (Split-Path -Parent $PlatformBin)
+$isLegacy2x = (-not $isNet8) -and ($verFolder -match '^(1|2)\.\d+')
 
+$publicData = $env:EPLAN_PUBLIC_DATA
+if ([string]::IsNullOrWhiteSpace($publicData)) {
+    foreach ($drv in @("C:", "D:", "E:", "F:")) {
+        $cand = "$drv\Users\Public\EPLAN\Data"
+        if (Test-Path $cand) {
+            if ($PlatformBin.StartsWith($drv, [StringComparison]::OrdinalIgnoreCase)) { $publicData = $cand; break }
+            if ([string]::IsNullOrWhiteSpace($publicData)) { $publicData = $cand }
+        }
+    }
+}
+if (-not [string]::IsNullOrWhiteSpace($publicData)) { $env:EPLAN_PUBLIC_DATA = $publicData }
+
+$runtimeLabel = if ($isNet8) { '.NET 8 (*Netu.dll, EPLAN 2027+)' } elseif ($isLegacy2x) { ".NET Framework 4.x (*u.dll, EPLAN $verFolder legacy, define EPLAN_LEGACY_2X)" } else { '.NET Framework 4.8.1 (*u.dll, EPLAN 2022-2026)' }
 Write-Host "[EPLAN] PlatformBin = $PlatformBin"
 Write-Host "[EPLAN] VariantBin  = $VariantBin"
-Write-Host "[EPLAN] RuntimeMode = $(if ($isNet8) { '.NET 8 (*Netu.dll, EPLAN 2027+)' } else { '.NET Framework 4.8.1 (*u.dll, EPLAN 2022-2026)' })"
+Write-Host "[EPLAN] PublicData  = $publicData"
+Write-Host "[EPLAN] RuntimeMode = $runtimeLabel"
 
 $assemblies = @('Starter', 'System', 'Base', 'DataModel', 'AF', 'HEServices', 'MasterData', 'EServices', 'Gui')
 $srcFiles = if ($Module -eq "ReflectIds") { @($sourcePath) } else { @($runnerPath, $sourcePath) }
@@ -98,7 +115,9 @@ if (-not $isNet8) {
     $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
     if (-not (Test-Path $csc)) { throw "未找到 64 位 .NET Framework 编译器: $csc" }
 
-    & $csc /nologo /target:exe /platform:x64 /codepage:65001 $references "/out:$appPath" $srcFiles
+    $defineArgs = @()
+    if ($isLegacy2x) { $defineArgs += "/define:EPLAN_LEGACY_2X" }
+    & $csc /nologo /target:exe /platform:x64 /codepage:65001 $defineArgs $references "/out:$appPath" $srcFiles
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     & $appPath @allJobArgs

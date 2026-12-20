@@ -5,14 +5,15 @@ EPLAN 导出 PDF 自动化视觉与几何质检脚本。
   1) 检查图幅物理尺寸（默认断言 A3: 420×297 mm，支持 --format A1/A3/ANY）；
   2) 将每页渲染为高清 PNG（默认 180 DPI）供 AI 逐页目检；
   3) 基于 pdfplumber 扫描每页文字边界盒的重叠碰撞与越框风险；
-  4) 扫描禁用残留词（如模板旧人名 Administrator / ESS_Sample 等）；
+  4) 扫描图面正文 + PDF 文档元数据（Info 字典与 XMP）中的禁用残留词（如模板旧人名、本机用户名或临时测试后缀）；
   5) 支持 --compare <restored.pdf> 逐页像素级比对原工程 PDF 与独立还原 PDF 是否 0 差异。
 
-依赖：pip install pypdfium2 pdfplumber pillow numpy
+依赖：pip install pypdfium2 pdfplumber pillow numpy pypdf
 """
 
 import argparse
 import hashlib
+import os
 import sys
 from pathlib import Path
 
@@ -104,6 +105,41 @@ def audit_geometry_and_text(pdf_path: Path, expected_fmt: str, forbidden_words: 
     return issues
 
 
+def audit_pdf_metadata(pdf_path: Path, forbidden_words: list):
+    issues = []
+    if not forbidden_words:
+        return issues
+    try:
+        from pypdf import PdfReader
+    except ImportError:
+        print("[Metadata] 跳过 Info/XMP 深度扫描（未安装 pypdf，建议 pip install pypdf）")
+        return issues
+
+    reader = PdfReader(str(pdf_path))
+    meta = reader.metadata or {}
+    for k, v in meta.items():
+        if v is None:
+            continue
+        vs = str(v)
+        for bad in forbidden_words:
+            if bad and bad.lower() in vs.lower():
+                issues.append(f"PDF Metadata[{k}]: 发现禁用残留词 '{bad}' -> '{vs}'")
+
+    xmp_raw = ""
+    try:
+        xmp = reader.xmp_metadata
+        if xmp is not None and getattr(xmp, "stream", None) is not None:
+            xmp_raw = xmp.stream.get_data().decode("utf-8", errors="replace")
+    except Exception:
+        xmp_raw = ""
+    if xmp_raw:
+        for bad in forbidden_words:
+            if bad and bad.lower() in xmp_raw.lower():
+                issues.append(f"PDF XMP Metadata: 发现禁用残留词 '{bad}'")
+    print(f"[Metadata] Scanned Info keys={len(meta)}, XMP bytes={len(xmp_raw)}")
+    return issues
+
+
 def compare_pdfs_pixelwise(pdf_a: Path, pdf_b: Path, dpi: int = 144):
     import numpy as np
     import pypdfium2 as pdfium
@@ -136,8 +172,13 @@ def main():
     parser.add_argument("--format", choices=["A3", "A1", "ANY"], default="A3", help="期望图幅")
     parser.add_argument(
         "--forbid",
-        default="Administrator,ESS_Sample,TemplateUser",
-        help="逗号分隔的禁用模板残留词",
+        default="Administrator,ESS_Sample,TemplateUser,_独立还原核验",
+        help="逗号分隔的禁用模板/内部残留词（同时检查正文与 PDF Info/XMP 元数据）",
+    )
+    parser.add_argument(
+        "--forbid-env-user",
+        action="store_true",
+        help="自动把当前操作系统登录用户名加入禁用残留词列表，防止本机用户名泄露到标题栏或 PDF 元数据",
     )
     parser.add_argument("--compare", default="", help="可选：与独立还原导出的 PDF 逐页像素级对比")
     args = parser.parse_args()
@@ -156,7 +197,12 @@ def main():
         print(f"  -> {p}")
 
     forbid = [x.strip() for x in args.forbid.split(",") if x.strip()]
+    if args.forbid_env_user:
+        env_user = (os.environ.get("USERNAME") or os.environ.get("USER") or "").strip()
+        if env_user and env_user.lower() not in [x.lower() for x in forbid]:
+            forbid.append(env_user)
     issues = audit_geometry_and_text(pdf_path, args.format, forbid)
+    issues.extend(audit_pdf_metadata(pdf_path, forbid))
 
     if args.compare:
         cmp_issues = compare_pdfs_pixelwise(pdf_path, Path(args.compare).resolve())

@@ -5,9 +5,9 @@ description: >-
 user-invocable: true
 disable-model-invocation: false
 ---
-# EPLAN Electric P8 电气图纸与自动化技能 (v2.1.4)
+# EPLAN Electric P8 电气图纸与自动化技能 (v2.2.0)
 
-**开工先读 [小模型也能照做](references/start-here.md)，发版前填写 [发版前证据表](references/release-evidence.md)。** 要求 PDF 精确跳到器件时，必须执行 [器件级 PDF 核验](references/pdf-object-verification.md)。只跳到正确页不能算通过。先冻结独立期望表，新模板、批量或高风险变更先做代表性样张；不要用“编译成功”替代接线、页号及还原复核。无匹配版本或缺工程依据时，只交规划/草稿，不猜型号、端子或安全逻辑。
+**全面支持 EPLAN Electric P8 2.7–2.9 SP1 与 2022–2027 全版本。** **开工先读 [小模型也能照做](references/start-here.md)，改已有客户老图/优化端子排先读 [已有工程改图与端子排重构防返工手册](references/existing-project-rework.md)，发版前填写 [发版前证据表](references/release-evidence.md)。** 要求 PDF 精确跳到器件时，必须执行 [器件级 PDF 核验](references/pdf-object-verification.md)。只跳到正确页不能算通过。先冻结独立期望表，新模板、批量或高风险变更先做代表性样张；不要用“编译成功”替代接线、页号及还原复核。无匹配版本或缺工程依据时，只交规划/草稿，不猜型号、端子或安全逻辑。
 
 ---
 
@@ -29,7 +29,8 @@ disable-model-invocation: false
 
 | 任务场景 | 推荐路线 | 原因 |
 | :--- | :--- | :--- |
-| **从零绘制 / 重构 / 批量生成整套电气原理图、封面、图框、校验与 `.zw1` 交付** | **主引擎：离线 64 位原生 API EXE**（`scripts/build.ps1` + `scripts/NativeRunner.cs`） | 强类型编译秒级报错、全量访问 `DataModel`/`HEServices`/`MasterData`、是否验收通过取决于目标版本和实际项目检查，不依赖桌面 MCP |
+| **从零绘制 / 重构 / 批量生成整套电气原理图、封面、图框、校验与 `.zw1` 交付（2.7–2.9 / 2022–2027）** | **主引擎：离线 64 位原生 API EXE**（`scripts/build.ps1` + `scripts/NativeRunner.cs`） | 强类型编译秒级报错、全量访问 `DataModel`/`HEServices`/`MasterData`、自动识别 `EPLAN_LEGACY_2X` 与 `.NET 8 *Netu`，不依赖桌面 MCP |
+| **已有客户 `.zw1` 改图 / 双层端子排优化 / 跨接桥与报表整理** | **离线原生 API + 双基线门禁**（必读 [`references/existing-project-rework.md`](./references/existing-project-rework.md)） | 先冻结改前非端子连通网表、原警告基数、分排物理片数与原图作者标识（设 `EPLAN_CUSTOM_USER`），杜绝拆多片数、乱页序、引入新警告或写花标题栏 |
 | **无 API 许可证 / 仅允许在已打开的 EPLAN 内跑轻脚本 / 扩展菜单** | **备选：EPLAN 内嵌脚本 + 运行时反射**（见 [`references/architecture-and-api.md`](./references/architecture-and-api.md)） | 用 `AppDomain.CurrentDomain.GetAssemblies()` 扫描 `FindType()` 绕开脚本 `CS0234` 限制，严守 C# 5 语法底线并通过 `SysMessagesCollection` 捕获编译错误 |
 | **用户明确要求边看已打开的 EPLAN 2025–2027 GUI 边做实时交互微调** | **可选增强：按需接入本地 `eplan-mcp` (`discovery` 模式)** | 详见随包文档 `optional-mcp/MCP_DECISION_AND_SETUP.md`；未配置时默认不强依赖 |
 
@@ -45,12 +46,14 @@ disable-model-invocation: false
 
 1. **禁止用普通图形直线（`Line`）冒充电气连线**：原理图导线必须全部由真实符号（`IEC_symbol`/`IEC_single_symbol`）+ 路由节点（`SPECIAL`: `CO`, `TLRU`, `TLRO`, `PCP`, `BP`）经 `new Generate().Connections(project)` 自动计算生成。
 2. **禁止盲猜符号名、变体号、引脚坐标或 Action 参数**：动工前必须先跑 `preflight_check.ps1`、`ProbeSymbols.cs`、`ReflectIds.cs` 或 `query_eplan_docs.py`。注意按整数 ID 遍历符号库时 `SymbolId` 是稀疏不连续的，缺失必须 `continue` 而非 `break`。
-3. **严格匹配本机 EPLAN 运行时（2022–2026 vs 2027）**：
+3. **严格匹配本机 EPLAN 运行时（2.7–2.9 vs 2022–2026 vs 2027+）**：
+   - **EPLAN 2.7–2.9** 运行在 **.NET Framework 4.x**，托管程序集为 `Eplan.EplApi.*u.dll`，`build.ps1` 自动定义 `EPLAN_LEGACY_2X`（适配 `Backup.Project` 12 参数与 `Pin.PotentialType`、兼容 `.ept`/`.zw9` 模板）；详见 [`references/eplan-29-compat.md`](./references/eplan-29-compat.md)；
    - **EPLAN 2022–2026** 运行在 **.NET Framework 4.8.1**，托管程序集为 `Eplan.EplApi.*u.dll`；
    - **EPLAN 2027+** 运行在 **.NET 8**，托管程序集为 `Eplan.EplApi.*Netu.dll`（同目录 `*u.dll` 是 native twin，绝不可引用或硬编码加载！）。`scripts/build.ps1` 已自动识别并切换编译链。
-4. **绝对禁止覆盖或误关用户原工程**：
-   - 修改已有项目时必须先克隆到独立工作副本再动工；
-   - 切勿使用受 GUI 焦点影响的 `XPrjActionProjectClose`（多选时会把用户真实工程一起关掉！），必须按 `ProjectLinkFilePath` 从 `ProjectManager.OpenProjects` 精确匹配后调用 `project.Close()`。
+4. **绝对禁止覆盖、污染或误关用户原工程**：
+   - 修改已有项目时必须先克隆到独立工作副本再动工；改客户老图前先核对原图作者并设 `EPLAN_CUSTOM_USER`，严禁把本机 Windows 用户名写入全套标题栏（`11022`）或 PDF 元数据；
+   - 切勿使用受 GUI 焦点影响的 `XPrjActionProjectClose`（多选时会把用户真实工程一起关掉！），必须按 `ProjectLinkFilePath` 从 `ProjectManager.OpenProjects` 精确匹配后调用 `project.Close()`；
+   - 打包活工程 `.elk/.edb` 时必须剔除 `.lck` 锁文件；高版本 `.zw1` 无法降级被 2.9 打开，严禁用 2022–2027 工程冒充 2.9。
 5. **以终版可读性验收**：默认停靠或自定义定位都可用，确保无缺字、压线、遮挡和字段遗漏。
 6. **母线拓扑按实际接线验收**：菊花链点布线是适用时的参考。收到 P007019 或 P005025 时查器件和实际连接，不能盲目改线或抬高限制来消警告。
 7. **逻辑对象与引用闭环**：按项目要求核对主/辅功能、关联位号、端子排和 PE 定义。热继电器引脚、触点图位置、分层和配色按项目批准的资料与实测配置决定，不固定为样例值。
@@ -62,7 +65,7 @@ disable-model-invocation: false
 10. **不得以初稿代替已验的交付物——须完成适用的 5 类核验（可用等效工具）**：
     - ① `Check().VerifyProject(p, "Standard")` 强制 **0 Errors / 0 Warnings**；
     - ② 导出 `wires.tsv` 做电气网表与线号闭环复核；
-    - ③ `scripts/visual_qa_audit.py` 自动扫描图幅尺寸、文字重叠、越框、禁用模板残字并渲染 180 DPI 高清 PNG；
+    - ③ `scripts/visual_qa_audit.py --forbid-env-user` 自动扫描图幅尺寸、文字重叠、越框、正文+PDF Info/XMP 元数据中的本机用户名与模板残字，并渲染 180 DPI 高清 PNG；
     - ④ **AI 必须逐页视觉审查 PNG**，发现任何压线、拥挤、偏移立刻调坐标重跑（通常 2~3 轮精修）；
     - ⑤ 运行 `scripts/ReleaseVerify.cs` 完成 `.zw1` 备份 → 全新空目录独立还原 → 还原后 `Standard` 0 错 0 警 → 导出最终交付 PDF（并可选像素级对比 0 差异）。
 
@@ -93,9 +96,12 @@ disable-model-invocation: false
 
 | 遇到的问题 / 任务阶段 | 查阅文件 |
 | :--- | :--- |
-| 离线原生 API 启动壳、EPLAN 2022–2027 (`.NET Framework` vs `.NET 8 *Netu`) 适配、无 API 许可脚本反射方案、DXF 底图、项目宏与报表 | [`references/architecture-and-api.md`](./references/architecture-and-api.md) |
+| EPLAN 2.7–2.9 兼容规范、GitHub 2.9 生态取舍（`Suplanus`/`Canary-ECAD`）、2.9 vs 2022+ 破坏性 API 差异与双案实战踩坑全集 | [`references/eplan-29-compat.md`](./references/eplan-29-compat.md) |
+| **已有客户老图改造 / 双层端子排优化 / 跨接桥、报表页序与标题栏作者防写花铁律** | [`references/existing-project-rework.md`](./references/existing-project-rework.md) |
+| 离线原生 API 启动壳、EPLAN 2.7–2.9 & 2022–2027 (`.NET Framework` vs `.NET 8 *Netu`) 适配、无 API 许可脚本反射方案、DXF 底图、项目宏与报表 | [`references/architecture-and-api.md`](./references/architecture-and-api.md) |
 | 实测 IEC/SPECIAL 符号速查表、稀疏 SymbolId 遍历坑、菊花链 T 节点、GB 相色笔宽、国标 `.fn1` 图框网格对齐 | [`references/symbol-routing-and-standards.md`](./references/symbol-routing-and-standards.md) |
 | 出版级排版规范、`NoLabels + UndockText` 定位、A3 黄金坐标表、字号层级、母线线号去重与高密度自动避障算法 | [`references/layout-aesthetics-and-collision.md`](./references/layout-aesthetics-and-collision.md) |
-| 5 重验收闭环 + EPLAN 报错自修复字典（`007-009`/`P007019`）+ 社区实测 12 大生产陷阱（C#5、静默编译错、伪异步挂死、误关项目、旧版升级） | [`references/verification-and-pitfalls.md`](./references/verification-and-pitfalls.md) |
+| 5 重验收闭环 + EPLAN 报错自修复字典（`001-010`/`001-024`/`001-025`/`005-018`/`005-039`/`007-005`/`007-009`/`P007019`/`P005025`）+ 生产陷阱 | [`references/verification-and-pitfalls.md`](./references/verification-and-pitfalls.md) |
+| 器件级 PDF 内部跳转坐标核验（`/XYZ` 与 EPLAN 2022 标记矩形）与独立阅图副本规范 | [`references/pdf-object-verification.md`](./references/pdf-object-verification.md) |
 | 常用 EPLAN Actions 参数速查、部件库 `XPamExportXml` 批量维护（`22009 ARTICLE_NOTE` 坑）、Pro Panel 3D 安装空间与 Remote Client 速查 | [`references/actions-parts-and-3d.md`](./references/actions-parts-and-3d.md) |
 | 脱敏 0 错 0 警三页工业电气原理图参考代码骨架 | [`examples/minimal_3page_blueprint.cs`](./examples/minimal_3page_blueprint.cs) |

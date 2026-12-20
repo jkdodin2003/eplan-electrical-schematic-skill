@@ -13,6 +13,11 @@ using Eplan.EplApi.DataModel.MasterData;
 using Eplan.EplApi.EServices;
 using Eplan.EplApi.HEServices;
 using Align = Eplan.EplApi.DataModel.Graphics.TextBase.JustificationType;
+#if EPLAN_LEGACY_2X
+using PotType = Eplan.EplApi.DataModel.Pin.PotentialType;
+#else
+using PotType = Eplan.EplApi.Base.Enums.PinPotentialType;
+#endif
 
 /// <summary>
 /// 出版级 0 Errors / 0 Warnings 三页工业电气原理图参考蓝图（脱敏通用模板）：
@@ -182,7 +187,7 @@ class Job
     static void Corner(Page pg, double x, double y, int v) { PlaceRoute(pg, "CO", v, x, y); }
     static void Tee(Page pg, string sym, double x, double y, int v = 0) { PlaceRoute(pg, sym, v, x, y); }
 
-    static void IncomingPot(Page pg, string name, double x, double y, Eplan.EplApi.Base.Enums.PinPotentialType ptype)
+    static void IncomingPot(Page pg, string name, double x, double y, PotType ptype)
     {
         var f = new PotentialDefinition();
         f.Create(pg, V(special, "PCP", 3));
@@ -333,10 +338,10 @@ class Job
         double[] yBus = { 256, 248, 240, 232 };
         string[] busNames = { "L1", "L2", "L3", "N" };
         var busTypes = new[] {
-            Eplan.EplApi.Base.Enums.PinPotentialType.L,
-            Eplan.EplApi.Base.Enums.PinPotentialType.L,
-            Eplan.EplApi.Base.Enums.PinPotentialType.L,
-            Eplan.EplApi.Base.Enums.PinPotentialType.N
+            PotType.L,
+            PotType.L,
+            PotType.L,
+            PotType.N
         };
         for (int i = 0; i < 4; i++)
         {
@@ -344,7 +349,7 @@ class Job
             PlaceTerminal(pg, "X1", i < 3 ? (i + 1).ToString() : "N", 36, yBus[i], true, i == 0, false, "总电源进线");
         }
         const double yPE = 100;
-        IncomingPot(pg, "PE", 20, yPE, Eplan.EplApi.Base.Enums.PinPotentialType.PE);
+        IncomingPot(pg, "PE", 20, yPE, PotType.PE);
         PlaceTerminal(pg, "X1", "PE", 36, yPE, true, true, true, "保护接地排");
 
         var qf1 = PlaceFn(pg, "QF1", "FA4", 56, 256, "7;8;5;6;3;4;1;2", "总断路器", true, 1, 0, 8.8, Align.MiddleCenter);

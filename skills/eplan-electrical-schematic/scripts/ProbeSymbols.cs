@@ -14,10 +14,18 @@ class Job
 {
     static string FindDefaultTemplate()
     {
-        string[] bases = {
-            @"C:\Users\Public\EPLAN\Data\模板",
-            @"C:\Users\Public\EPLAN\Data\Templates"
-        };
+        var bases = new System.Collections.Generic.List<string>();
+        string envData = Environment.GetEnvironmentVariable("EPLAN_PUBLIC_DATA");
+        if (!string.IsNullOrEmpty(envData))
+        {
+            bases.Add(Path.Combine(envData, "模板"));
+            bases.Add(Path.Combine(envData, "Templates"));
+        }
+        foreach (var drv in new[] { "C:", "D:", "E:", "F:" })
+        {
+            bases.Add(drv + @"\Users\Public\EPLAN\Data\模板");
+            bases.Add(drv + @"\Users\Public\EPLAN\Data\Templates");
+        }
         foreach (var b in bases)
         {
             if (!Directory.Exists(b)) continue;
@@ -25,8 +33,12 @@ class Job
             if (!string.IsNullOrEmpty(hit)) return hit;
             var any = Directory.GetFiles(b, "*.zw9", SearchOption.AllDirectories).FirstOrDefault();
             if (!string.IsNullOrEmpty(any)) return any;
+            var ept = Directory.GetFiles(b, "IEC_tpl003.ept", SearchOption.AllDirectories).FirstOrDefault();
+            if (!string.IsNullOrEmpty(ept)) return ept;
+            var anyEpt = Directory.GetFiles(b, "*.ept", SearchOption.AllDirectories).FirstOrDefault();
+            if (!string.IsNullOrEmpty(anyEpt)) return anyEpt;
         }
-        throw new FileNotFoundException("未在公共 EPLAN 数据目录找到 .zw9 模板，请在 args[2] 显式传入模板路径。");
+        throw new FileNotFoundException("未在公共 EPLAN 数据目录找到 .zw9/.ept 模板，请在 args[2] 显式传入模板路径。");
     }
 
     static string GetDesc(Symbol s)

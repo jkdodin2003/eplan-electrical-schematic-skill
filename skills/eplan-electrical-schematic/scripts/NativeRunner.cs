@@ -21,7 +21,8 @@ class NativeRunner
         string[] roots = {
             @"C:\Program Files\EPLAN\" + productDir,
             @"D:\Program Files\EPLAN\" + productDir,
-            @"E:\Program Files\EPLAN\" + productDir
+            @"E:\Program Files\EPLAN\" + productDir,
+            @"F:\Program Files\EPLAN\" + productDir
         };
         foreach (var root in roots)
         {
@@ -68,6 +69,11 @@ class NativeRunner
         var app = new EplApplication();
         app.EplanBinFolder = variantBin;
         app.QuietMode = EplApplication.QuietModes.ShowNoDialogs;
+        // 可选身份覆盖：改客户原图时设为原图作者标识，新建干净项目时设为中性占位符，
+        // 避免本机 Windows 用户名被硬刻进页面只读属性 11022（最后修改者）与 PDF 元数据。
+        string customUser = Environment.GetEnvironmentVariable("EPLAN_CUSTOM_USER");
+        if (!string.IsNullOrEmpty(customUser))
+            app.User = customUser;
         app.Init("", false, false);
         try
         {

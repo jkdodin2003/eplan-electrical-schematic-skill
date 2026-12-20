@@ -1,86 +1,117 @@
-# ⚡ EPLAN Electric P8 AI 工业级电气图纸技能 (Skill v2.1.4)
+# ⚡ EPLAN Electric P8 AI 工业级电气图纸技能 (Skill v2.2.0)
 
-> **面向 DeepSeek Harness / Claude Code / Codex / Antigravity 的原生 EPLAN 出图和交付复核流程。0 错 0 警、排版结果和可还原性以目标环境中的实际证据为准。**
+> **全面支持 EPLAN Electric P8 `2.7–2.9 SP1` 与 `2022–2027` 全版本！**
+> 让 DeepSeek Harness / Claude Code / Codex / Antigravity 稳定产出「**IEC/GB 标准、原生网表闭环、出版级零碰撞排版、老图改图不写花不返工、可独立空目录还原 `.zw1`**」的专业电气工程。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![EPLAN Support](https://img.shields.io/badge/EPLAN%20P8-2022%20--%202027-success.svg)](#)
+[![EPLAN Support](https://img.shields.io/badge/EPLAN%20P8-2.7--2.9%20%7C%202022--2027-success.svg)](#%E5%85%A8%E7%89%88%E6%9C%AC%E6%94%AF%E6%8C%81%E7%9F%A9%E9%98%B5-eplan-2729--20222027)
+[![Version](https://img.shields.io/badge/Release-v2.2.0-brightgreen.svg)](#)
 [![Compatible Agents](https://img.shields.io/badge/Agents-DeepSeek%20Harness%20%7C%20Claude%20Code%20%7C%20Codex%20%7C%20Antigravity-orange.svg)](#)
 
 ---
 
+## 🎯 为什么普通 AI 画/改 EPLAN 图纸总是惨不忍睹、反复返工？
 
-**v2.1.4：按项目选做法，按证据验结果。** 客户有批准模板就使用该模板；无模板时按适用工程规范选 EPLAN 原生模板。Agent 可灵活使用 API、宏、脚本或 MCP，不因换工具、布局或幅面扣分；不得漏掉范围内的图纸及报表，最终原生项目和 PDF 应复核连线、端子、跨页目标及图面。未验证和现场未验如实标明。见 [发版前证据表](skills/eplan-electrical-schematic/references/release-evidence.md)。
+通用 AI Agent 没有硬核工艺约束时，操作 EPLAN 极易踩中 6 大致命雷区：
+1. **用普通 `Line` 画假导线**：看起来像线，EPLAN 里完全没有真实连接、没有网表、没有线号和交叉引用。
+2. **跨版本 API 盲猜直接崩**：把 2022+ 的 `Backup.Project` 11 参数、`PinPotentialType` 或 `.zw9` 照搬到 **EPLAN 2.9** 必编译失败；或者把 2.9 工程拿 2024 打开另存导致客户 2.9 打不开。
+3. **文字糊成一团、图面到处撞字**：放任默认停靠属性标签（Docked Text），设备号、额定值、线号、操作柄、电缆杠互相压线。
+4. **改客户老图反而改出大事故**：把同电位端子盲目拆成“一点一号”导致物理片数越改越多、手动跳线没清干净导致跨接桥错位/断桥、报表页序乱掉、引入新的 `005-039` 警告，甚至把**本机 Windows 用户名写花整套 29 页标题栏（属性 `11022`）**！
+5. **校验满屏报错与隐性漏项**：`001-010`（缺端子排定义）、`001-024`（鞍形跳线方向冲突）、`001-025`（多余跳线引脚号）、`005-018`（同电位多 CDP 冲突）、`005-025`（超连接目标）、`007-005`（缺主功能）、`007-009`（线圈无匹配触点）。
+6. **画完草稿就交差**：不转图逐页看、不核 PDF 元数据与跳转目标、不跑全新空目录 `.zw1` 还原就发给客户。
 
-## 🎯 为什么普通 AI 画 EPLAN 图纸总是惨不忍睹？
-
-大多数通用 AI Agent 在没有强工程约束时，操作 EPLAN 会出现 5 大典型翻车：
-1. **用普通 `Line` 画假导线**：看起来像条线，EPLAN 里完全没有真实连接、没有网表、没有线号。
-2. **盲猜符号名与引脚坐标**：导致导线斜飞、引脚接错、或者踩中 EPLAN 静默编译失败（`CS####`）以为卡死。
-3. **文字糊成一团**：放任 EPLAN 默认停靠属性标签（Docked Text），设备号、额定值、线号、操作柄全部互相压线。
-4. **校验满屏红叉黄警**：`007-009`（线圈无匹配触点）、`P007019`（受保护主功能或端子的部件功能模板不匹配）、缺少端子排定义、PE 电位冲突、导出符号全发蓝。
-5. **画完草稿就交差**：从不转图自检，也不验证 `.zw1` 打包到别人电脑上能否还原。
-
-该 Skill 提供 EPLAN 原生制图路线、项目资料核对及交付前复核。支持路线不等于所有 EPLAN 版本、Agent 或现场都已验证。
+**本 Skill (v2.2.0) 把两代 EPLAN（2.9 SP1 与 2022–2027）的一线实战避坑经验与自动化门禁全部固化为可执行脚本与硬规范**，让 AI 少踩坑、少返工、真正按专业电气工程师标准交活。
 
 ---
 
-## 先用这一页
+## 🧩 全版本支持矩阵（EPLAN 2.7–2.9 & 2022–2027）
 
-先看[小模型开工卡](./skills/eplan-electrical-schematic/references/start-here.md)。发版脚本要求两个全新且互不嵌套的目录；不会自动删旧版。页号、顺序与目录链接可以用 `scripts/page_manifest_gate.py` 对比批准表和实测表；该脚本不解析 PDF，也不替代 EPLAN 复测。要求跳到具体器件时，见[器件级 PDF 核验](./skills/eplan-electrical-schematic/references/pdf-object-verification.md)，不能只按页级结果签收。
+> 🆕 **v2.2.0 正式完善并实机验证 EPLAN Electric P8 2.9 SP1（`2.9.4`）双案量产支持！**
+
+| 维度 | EPLAN 2.7 – 2.9 SP1 | EPLAN 2022 – 2026 | EPLAN 2027+ | 本 Skill 自动适配机制 |
+| :--- | :--- | :--- | :--- | :--- |
+| **底层运行时** | `.NET Framework 4.x` (`*u.dll`) | `.NET Framework 4.8.1` (`*u.dll`) | `.NET 8` (`*Netu.dll`) | `build.ps1` 自动探测并切换 `csc.exe` / `dotnet build` |
+| **条件编译宏** | 自动 `/define:EPLAN_LEGACY_2X` | 无 | `net8.0-windows` | 一套代码跨 2.9 与 2022–2027 零改动编译 |
+| **`Backup.Project` 签名** | **12 参数**（必传 `Backup.Medium.Disk`） | **11 参数**（无 `Backup.Medium`） | **11 参数** | `ReleaseVerify.cs` 内置 `#if EPLAN_LEGACY_2X` 双适配 |
+| **电位类型枚举** | `DataModel.Pin.PotentialType` | `Base.Enums.PinPotentialType` | 同左 | `minimal_3page_blueprint.cs` 内置别名双适配 |
+| **项目模板与公共盘符** | `.ept`（如 `IEC_tpl003.ept`）+ `.zw9`；支持 `C/D/E/F:` 盘 | 主用 `.zw9` | `.zw9` | `preflight_check.ps1` 与 `ProbeSymbols.cs` 自动回退扫描 |
+| **部件库与编码** | `.mdb`（走 API `Article.Create`，不直连 OLEDB）；`csc /codepage:65001` | `.alk` / `.adb` | `.alk` / `.adb` | 全版本统一走 `DataModel`/`MasterData` API |
+| **许可与降级红线** | 依赖 `License Client 9.1.x`；**不可打开高版本 `.zw1`** | 不可降级回 2.9 | 不可降级 | `preflight_check.ps1` 自动预警 2.x 与 2022+ 同机混装冲突 |
+
+更完整的 2.9 破坏性 API 差异、自定义 `.fn1` 注入、`CommandLineInterpreter` 备选备份参数、活工程 `.lck` 过滤及实机避坑细则见 [`skills/eplan-electrical-schematic/references/eplan-29-compat.md`](./skills/eplan-electrical-schematic/references/eplan-29-compat.md)。
+
+---
 
 ## 🏗️ 核心工作流架构
 
 ```mermaid
 flowchart LR
-    A["1. 需求拆解<br/>页码/BOM/电位表"] --> B["2. 实测探库<br/>Preflight + ProbeSymbols<br/>+ ReflectIds + RAG"]
-    B --> C["3. 国标图框<br/>make_gb_a3_frame.py<br/>1..10 / A..F 网格对齐"]
-    C --> D["4. 原生API建库<br/>build.ps1 (2022-2027)<br/>菊花链 + 去蓝 + 精排"]
-    D --> E["5. 视觉与逻辑迭代<br/>Standard 0错0警<br/>180DPI 转图逐页目检"]
-    E -->|发现瑕疵| D
-    E -->|全部完美| F["6. 独立还原交付<br/>ReleaseVerify.cs<br/>.zw1 备份→空目录还原→终版PDF"]
+    A["1. 冻结基线与三张表<br/>页清单/接线表/交付表<br/>老图先拍双基线快照"] --> B["2. 实测探库<br/>Preflight(2.9~2027)<br/>+ ProbeSymbols + ReflectIds"]
+    B --> C["3. 图框与身份隔离<br/>EPLAN_CUSTOM_USER<br/>防本机用户名污染"]
+    C --> D["4. 原生API建库/重构<br/>build.ps1 自动适配<br/>2.9 / 2022-2026 / 2027+"]
+    D --> E["5. 视觉+逻辑+网表核验<br/>Standard 校验 + 网表等价<br/>180DPI 转图 + 元数据复扫"]
+    E -->|发现瑕疵/退化| D
+    E -->|全部达标| F["6. 独立空目录还原交付<br/>ReleaseVerify.cs + 页清单/器件级PDF门禁<br/>.zw1 备份→独立还原→终版PDF"]
 ```
 
 ---
 
-## ✨ 十大核心特性（融合实战 + 开源精华）
+## ✨ 核心亮点（v2.2.0 实战升级）
 
-- **离线 64 位原生 API 主引擎（非脆弱 GUI 点击）**：通过 `NativeRunner.cs` + `build.ps1` 自动识别本机 **EPLAN 2022–2026（`.NET Framework 4.8.1 *u.dll`）** 与 **EPLAN 2027+（`.NET 8 *Netu.dll`）**，编译错误当场暴露、10 秒生成整套多页原生工程。
-- **先探库后制图，零 API 幻觉**：内置 `ProbeSymbols.cs`（实测符号/变体/精确引脚 XY）、`ReflectIds.cs`（反射查本机属性 ID）以及免 Key 零依赖的官方 2026/2027 文档检索 CLI `query_eplan_docs.py`。
-- **自动连线零报错五大铁律**：
-  - T 型分支强制 `TLRU`/`TLRO` 变体 `0` + `POINT_WIRING` 菊花链（按实际连接关系核对网表）；
-  - 线圈 `IsMainFunction=true` 与触点 `false` 闭环配对（消除 `007-009`）；
-  - 热继电器 `FT3` 引脚 `1/3/5` 显式设为 `Wireing`、隐藏「端子排定义」、PE 端子切 PE 功能定义；
-  - 图层 `100..499` 默认蓝色清洗为黑色、缺失 CDP 兜底补 `CDPNG`。
-- **出版级视觉美学与国标图框对齐**：
-  - 每放元件先 `NoLabels()` 隐藏默认杂乱标注，再 `UndockText()` 按 4mm/8mm 模数坐标精排；
-  - 实测高辨识度 GB 相色（L1 深金黄 `52` / L2 绿 `92` / L3 红 `1` / N 蓝 `5` / PE `94`），触点映像下置 0V 蓝线下方独立走廊；
-  - `make_gb_a3_frame.py` 生成的中文国标 `.fn1` 图框保证 `A261/A262/A263` 与边框 `1..10 / A..F` 物理 100% 重合。
-- **5 重交付验收闭环**：`Standard` 0 错 0 警 → `wires.tsv` 网表核对 → `visual_qa_audit.py` 自动扫描文字碰撞/越框/残留词 + 转 180 DPI 高清 PNG → AI 逐页目检精修 → `ReleaseVerify.cs` 打包 `.zw1` 并在全新空目录独立还原复验通过后导出交付 PDF。
-- **附带 EPLAN 2022–2027 生产避坑字典**：涵盖 C# 5 脚本静默编译失败、防误关用户工程（不用 `XPrjActionProjectClose`）、旧版本工程静默升级、部件库 `22009 ARTICLE_NOTE` 陷阱、Pro Panel 3D 反射配方等。
+- **1. 2.7–2.9 与 2022–2027 全版本原生编译链（非脆弱 GUI 点击）**
+  - `build.ps1` + `NativeRunner.cs` 自动识别 `EPLAN 2.7–2.9 (EPLAN_LEGACY_2X)`、`2022–2026 (.NET Framework 4.8.1 *u.dll)` 与 `2027+ (.NET 8 *Netu.dll)`，自动带 `/codepage:65001` 防中文路径乱码，编译错误秒级暴露。
+- **2. 已有客户老图改造 / 双层端子排重构防返工体系（🆕 新增专项手册）**
+  - 沉淀自真实 EPLAN 2.9 端子排改造返工复盘（[`existing-project-rework.md`](./skills/eplan-electrical-schematic/references/existing-project-rework.md)）：
+  - 改前强制拍 **非端子器件连通网表指纹**（`nets_before.txt`）+ **原始校验码基数**（`baseline_check.tsv`）+ **分排物理片数与作者台账**；
+  - 严禁把同电位端子盲目拆成“一点一号”导致物理片数暴增；
+  - 明确双层端子上/下层 `Level`/`SortCode`/`IsMainTerminal` 与 **“先临时 `IsMainTerminal=true` 再改 `ArticleReferences`”** API 顺序坑、仅下层有线补未放置上层主端子、清空手动跳线索引属性 `20350/20351`、180° 翻转根治 `001-024`、清空 `[3]/[4]` 根治 `001-025`、护住 `TerminalLineupDiagram` 报表页序，并断言**严禁引入新 Error/Warning 增量**（如 `005-039`）。
+- **3. 标题栏作者与 PDF 元数据零污染保护（🆕 工具级硬拦截）**
+  - `NativeRunner.cs` 原生支持环境变量 `EPLAN_CUSTOM_USER`，在 `app.Init()` 之前覆盖 `app.User`，彻底杜绝本机 Windows 用户名写花全套页面只读属性 `11022`；
+  - `ReleaseVerify.cs` 独立空目录还原改用**纯净项目名**，不再带入 `_独立还原核验` 临时后缀污染书签与标题栏；
+  - `visual_qa_audit.py` 新增 `--forbid-env-user` 与 **PDF Info 字典 + XMP 元数据深度复扫**。
+- **4. 先探库后制图，零 API 幻觉**
+  - 内置 `ProbeSymbols.cs`（自动回退 `.zw9`/`.ept`，实测符号/变体/精确引脚 XY）、`ReflectIds.cs`（反射查本机属性 ID）以及零依赖免费官方 2026/2027 文档检索 CLI `query_eplan_docs.py`。
+- **5. 5 重验收闭环 + 页清单 & 器件级 PDF 跳转门禁**
+  - `Standard` 校验 + 报错自修复字典（含 `001-010/024/025`、`005-018/025/039`、`007-005/009`、`P007019`、`P005025`）→ `wires.tsv` 网表闭环 → `visual_qa_audit.py` 180 DPI 渲染、碰撞/越框/元数据审计 + AI 逐页目检 → `ReleaseVerify.cs` 双新目录独立还原（拒绝覆盖、拒绝嵌套与路径穿越）→ `page_manifest_gate.py` 页清单门禁 & `pdf_object_gate.py` 器件级跳转坐标门禁（含 EPLAN 2022 标记矩形与可选独立阅图副本 `create_pdf_viewer_copy.py`）。
+- **6. 面向小模型也能照做的顺序执行规范**
+  - 提供 [`start-here.md`](./skills/eplan-electrical-schematic/references/start-here.md)（冻结三张表 → 样张过关再批量 → 发版四动作）与 [`release-evidence.md`](./skills/eplan-electrical-schematic/references/release-evidence.md)（强制按“通过 / 失败 / 未验证 / 不在范围”留证，不准拿空报告冒充通过）。
 
 ---
 
-## 部署 v2.1.4
+## 🚀 30 秒快速部署（安全首次安装，绝不静默覆盖旧版）
 
-仓库固定入口：https://github.com/jkdodin2003/eplan-electrical-schematic-skill 。首次安装请从主分支拉取；已下载过仓库的用户先更新本地副本。要出原生工程需 Windows 上已安装、可正常使用且具备所选接口权限的 EPLAN Electric P8。安装文件不等于 Agent 已加载，也不等于工程验收。
+### 方式 1：让 DeepSeek Harness / Claude Code / Codex 自动部署（最省心）
 
-### 从 GitHub 安装或交给 Agent
+克隆本仓库（或点击 GitHub 右上角 `Code -> Download ZIP` 解压），把下面这段话直接发给你的 AI Agent（更多实用提示词见 [`PROMPTS.md`](./PROMPTS.md)）：
 
-在 Windows PowerShell 运行：
+```text
+请严格按照这个目录里的 AGENT_AUTO_DEPLOY.md 自动帮我完成 EPLAN 电气图纸技能的部署与环境体检：
+1. 根据当前 Agent 环境运行 deploy.ps1（通用 Agent 用默认 -Target Agents，DeepSeek Harness 用 -Target DeepSeek）；若目标目录已有旧版请先停止并汇报，不要擅自覆盖；
+2. 检查并补齐 Python 视觉与 PDF 核验依赖（pypdfium2 pdfplumber pillow numpy pypdf）；
+3. 跑完本机 EPLAN 版本体检（2.7–2.9 / 2022–2027）、只读 API 编译冒烟测试以及官方 RAG 文档连通性测试；
+4. 先不要擅自安装重型本地 MCP（按 AGENT_AUTO_DEPLOY.md 默认模式即可），输出中文体检报告。
+```
 
-~~~powershell
+### 方式 2：使用通用 `skills` CLI 一键安装
+
+```bash
+npx skills add jkdodin2003/eplan-electrical-schematic-skill
+```
+
+### 方式 3：手动 PowerShell 安装
+
+```powershell
 git clone https://github.com/jkdodin2003/eplan-electrical-schematic-skill.git
 cd eplan-electrical-schematic-skill
-powershell -NoProfile -File .\deploy.ps1
-~~~
 
-也可把仓库链接和这句话发给你的 Agent：
+# 通用 Agent (.agents/skills)
+powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Target Agents -InstallVisualDeps
 
-> 把这个仓库主分支的 skills/eplan-electrical-schematic 安装到当前 Agent 实际扫描的技能目录，按 AGENT_AUTO_DEPLOY.md 先检查 EPLAN 环境，不覆盖旧版本。重开会话后确认能加载该 Skill，再做一个脱敏样张。
+# 或 DeepSeek Harness (.dsh/skills)
+powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Target DeepSeek -InstallVisualDeps
+```
 
-安装脚本默认写入用户目录下的 .agents/skills；DeepSeek Harness 可加 -Target DeepSeek。其他 Agent 如不读取默认目录，按它实际的技能目录安装这一个文件夹。需要视觉审查依赖时才加 -InstallVisualDeps。
-
-**升级已有安装**：先确认当前 Agent 正在用的是哪个目录，把旧技能整个移到技能扫描目录之外做备份，再从更新后的仓库重新安装。若脚本因系统执行策略无法运行，可手工复制整个技能文件夹，不改系统策略。重开 Agent，确认它能读取 SKILL.md 中的 v2.1.4，再用技能名或描述任务调用；并非所有 Agent 都支持同一种斜杠命令。
+> **安全说明**：`deploy.ps1` 先在临时暂存目录校验全部核心文件 SHA-256 再原子移动，目标目录若已存在技能将拒绝覆盖并提示先备份，防止误毁用户自定义配置。安装完成后**启动新会话**即可通过 `/eplan-electrical-schematic` 触发。
 
 ---
 
@@ -88,11 +119,9 @@ powershell -NoProfile -File .\deploy.ps1
 
 **默认结论：不需要安装重型本地 MCP！**
 
-经过对 `Canary-ECAD/eplan-mcp` 源码与 DeepSeek Harness 上下文机制的实测对比：
-- 本地 `eplan-mcp` 默认发布 199 个工具，每轮会吃掉约 **49,000 tokens** 的 schema 上下文，强依赖 64 位 `pythonnet` 环境与 EPLAN 2024–2027 远程访问端口（`49152`），而且不包含出图美学与验收规则。
-- 本 Skill 内置的 **「离线 64 位原生 API 主引擎 + 零依赖 `query_eplan_docs.py`」** 零常驻进程、零端口暴露、提供 EPLAN 2022–2027 的版本适配路线；以目标安装和交付物的实际核验为准。
-
-> 如确有「开着 EPLAN 2025–2027 GUI 窗口实时交互」或「直接挂载远程文档 RAG MCP」需求，请查阅随包附带的 [`optional-mcp/MCP_DECISION_AND_SETUP.md`](./optional-mcp/MCP_DECISION_AND_SETUP.md) 与 [`optional-mcp/dsh_rag_mcp_snippet.yml`](./optional-mcp/dsh_rag_mcp_snippet.yml)（内含限制上下文的 `discovery` 安全接入模板）。
+- 本地 `eplan-mcp` 默认发布 199 个工具，每轮消耗约 **49,000 tokens** 上下文，强依赖 64 位 `pythonnet` 与 EPLAN 2024–2027 远程端口（`49152`），**且对 EPLAN 2.9 兼容性差**。
+- 本 Skill 内置的 **「离线 64 位原生 API 主引擎 + `query_eplan_docs.py`」** 零常驻进程、零端口暴露、通吃 **EPLAN 2.7–2.9 与 2022–2027 全版本**，十几秒即可产出出版级工程。
+- 如确有「开着 EPLAN 2025–2027 GUI 窗口实时交互」或挂载远程文档 RAG MCP 需求，请查阅 [`optional-mcp/MCP_DECISION_AND_SETUP.md`](./optional-mcp/MCP_DECISION_AND_SETUP.md) 与 [`optional-mcp/dsh_rag_mcp_snippet.yml`](./optional-mcp/dsh_rag_mcp_snippet.yml)。
 
 ---
 
@@ -100,42 +129,62 @@ powershell -NoProfile -File .\deploy.ps1
 
 ```text
 eplan-electrical-schematic-skill/
-├── README.md                                  # 项目说明主页
+├── README.md                                  # 项目说明主页（2.7–2.9 & 2022–2027）
 ├── LICENSE                                    # MIT 开源许可证
 ├── AGENT_AUTO_DEPLOY.md                       # AI Agent 自部署执行剧本
-├── PROMPTS.md                                 # 开箱即用的调教与出图提示词
-├── deploy.ps1                                 # 一键安装（不覆盖已有目录）+ 体检 + 编译冒烟脚本
+├── PROMPTS.md                                 # 新建出图 / EPLAN 2.9 / 老图改造防返工提示词
+├── deploy.ps1                                 # 安全不覆盖安装 + 环境体检 + 编译冒烟脚本
 ├── optional-mcp/                              # 可选 MCP 评估与 DSH 配置片段
 │   ├── MCP_DECISION_AND_SETUP.md
 │   └── dsh_rag_mcp_snippet.yml
-├── tests/                                     # 门禁与发布路径防覆盖单元测试
-│   ├── ReleaseVerifyStub.cs
-│   └── test_page_manifest_gate.py
+├── tests/                                     # 本地无 EPLAN 自动化回归测试套件
+│   ├── ReleaseVerifyStub.cs                   # 2.9 (EPLAN_LEGACY_2X) & 2022+ 双模式桩测试
+│   ├── test_page_manifest_gate.py             # 页清单与目录链接回归测试
+│   ├── test_pdf_object_gate.py                # 器件级 PDF 跳转坐标正负样例测试
+│   ├── test_eplan_native_link_gate.py         # EPLAN 2022 原生标记矩形链接测试
+│   ├── test_viewer_copy.py                    # 独立阅图副本生成与护栏测试
+│   ├── test_viewer_roundtrip.py               # 独立阅图副本闭环复验测试
+│   └── test_visual_qa_metadata.py             # PDF Info/XMP 元数据与本机用户名拦截测试
 └── skills/
     └── eplan-electrical-schematic/
-        ├── SKILL.md                           # 核心调度技能与十条工程红线
+        ├── SKILL.md                           # 核心调度技能与工程红线 (v2.2.0)
         ├── LICENSE_AND_CREDITS.md             # 许可证与开源社区致谢
-        ├── references/                        # 7 份按需加载专项手册
-        │   ├── start-here.md                  # 小模型开工卡：先样张、再对表发版
-        │   ├── release-evidence.md            # 发版前证据表与回归场景
-        │   ├── architecture-and-api.md        # 2022–2027 架构、事务锁、DXF 与宏
-        │   ├── symbol-routing-and-standards.md# 实测符号库、菊花链拓扑、GB相色与图框
-        │   ├── layout-aesthetics-and-collision.md # 排版美学、NoLabels+Undock、自动避障
-        │   ├── verification-and-pitfalls.md   # 5 重验收与 007-009/P007019/P005025 避坑表
+        ├── references/                        # 10 份按需加载专项手册
+        │   ├── start-here.md                  # 小模型顺序上手：冻结三张表 → 样张 → 发版
+        │   ├── release-evidence.md            # 发版前证据表与最小交接模板
+        │   ├── eplan-29-compat.md             # 🆕 EPLAN 2.7–2.9 兼容规范与实战踩坑全集
+        │   ├── existing-project-rework.md     # 🆕 已有老图改造与端子排重构防返工手册
+        │   ├── architecture-and-api.md        # 2.7–2.9 & 2022–2027 架构、锁、DXF 与宏
+        │   ├── symbol-routing-and-standards.md# 实测符号库、拓扑、GB相色与图框网格
+        │   ├── layout-aesthetics-and-collision.md # 出版级排版、NoLabels+Undock、避障回归
+        │   ├── verification-and-pitfalls.md   # 5 重验收与全版本报错自修复字典
+        │   ├── pdf-object-verification.md     # 器件级 PDF 跳转坐标与独立阅图副本规范
         │   └── actions-parts-and-3d.md        # Actions、部件库 XML、3D 空间与 Remoting
-        ├── scripts/                           # 10 个拿来即用的工程工具链
-        │   ├── preflight_check.ps1            # 全本机 EPLAN 版本/模板/Python 体检
-        │   ├── build.ps1                      # 2022–2027 自动匹配 csc / dotnet 编译运行器
-        │   ├── NativeRunner.cs                # 无头原生启动壳（STAThread + NoInlining + 锁）
-        │   ├── ProbeSymbols.cs                # 符号名/变体/精确连接点偏移探针
+        ├── scripts/                           # 12 个拿来即用的工程工具链
+        │   ├── preflight_check.ps1            # 2.7–2.9 & 2022–2027 环境体检 + 混装冲突预警
+        │   ├── build.ps1                      # 自动匹配 2.9 (EPLAN_LEGACY_2X) / 2022–2026 / 2027+
+        │   ├── NativeRunner.cs                # 无头原生启动壳（STAThread + EPLAN_CUSTOM_USER + 锁）
+        │   ├── ProbeSymbols.cs                # 符号名/变体/精确引脚坐标探针（支持 .zw9/.ept）
         │   ├── ReflectIds.cs                  # EPLAN API 属性 ID 与成员反射探针
         │   ├── query_eplan_docs.py            # 零依赖免费官方 2026/2027 文档 RAG CLI
         │   ├── make_gb_a3_frame.py            # 中文国标 GB/IEC A3 图框 (.fn1) 生成器
-        │   ├── page_manifest_gate.py          # 独立批准清单 vs 实测清单门禁校验
-        │   ├── ReleaseVerify.cs               # .zw1 备份 -> 全新双目录独立还原 -> 0错0警终验
-        │   └── visual_qa_audit.py             # 180DPI 转图 + 文字碰撞/越框/像素对比审计
+        │   ├── ReleaseVerify.cs               # .zw1 备份 -> 空目录独立还原 -> 0错0警终验
+        │   ├── visual_qa_audit.py             # 180DPI 转图 + 碰撞/越框 + PDF Info/XMP 审计
+        │   ├── page_manifest_gate.py          # 页清单、页序与链接落地页独立门禁
+        │   ├── pdf_object_gate.py             # 器件级 PDF 跳转坐标 & EPLAN 2022 标记校验
+        │   └── create_pdf_viewer_copy.py      # 可选：为批准链接生成标准 /XYZ 独立阅图副本
         └── examples/
-            └── minimal_3page_blueprint.cs     # 脱敏 0 错 0 警三页工业原理图黄金代码骨架
+            └── minimal_3page_blueprint.cs     # 兼容 2.9 与 2022+ 的脱敏三页工业原理图骨架
+```
+
+---
+
+## 🧪 本地回归验证
+
+克隆后即使本机尚未安装 EPLAN，也可在仓库根目录一键跑完全部 Python 门禁回归（`pypdf` + `reportlab`）：
+
+```powershell
+python -m unittest discover -s tests -v
 ```
 
 ---
@@ -143,4 +192,5 @@ eplan-electrical-schematic-skill/
 ## 🤝 致谢与声明
 
 - EPLAN 2022–2027 跨代运行时（`.NET 8 *Netu`）、脚本引擎 C# 5 避坑机制、部件库 XML 及免费公开文档检索端点参考了优秀的 MIT 开源社区项目 [`Canary-ECAD/eplan-scripting-skill`](https://github.com/Canary-ECAD/eplan-scripting-skill) 与 [`Canary-ECAD/eplan-mcp`](https://github.com/Canary-ECAD/eplan-mcp)（Copyright (c) 2025 Christian D. Lopez）。
+- EPLAN 2.7–2.9 离线启动与经典 Action 模式吸收参考了 [`Suplanus/Suplanus.Sepla`](https://github.com/Suplanus/Suplanus.Sepla) 与 [`Suplanus/EPLAN-Scripting`](https://github.com/Suplanus/EPLAN-Scripting) 的社区经验。
 - 本项目为独立开源工程技能配置，与 EPLAN GmbH & Co. KG 无任何关联。如果这个 Skill 帮到了你或你的团队，欢迎点个 **Star ⭐** 支持！

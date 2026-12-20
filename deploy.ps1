@@ -1,10 +1,11 @@
 ﻿<#
 .SYNOPSIS
-    EPLAN Electric P8 工业级电气图纸 AI Skill (v2.1.4) 一键自动部署与环境体检脚本。
+    EPLAN Electric P8 工业级电气图纸 AI Skill (v2.2.0) 一键自动部署与环境体检脚本。
+    全面支持 EPLAN 2.7–2.9 与 2022–2027。
     默认安装到 .agents/skills；DeepSeek Harness 使用 -Target DeepSeek。首次安装专用，不覆盖旧版本。
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File .\deploy.ps1
-    powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -InstallVisualDeps
+    powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -Target DeepSeek -InstallVisualDeps
 #>
 param(
     [switch]$InstallVisualDeps,
@@ -40,10 +41,26 @@ foreach ($path in $existing) {
         throw "已存在技能，未覆盖：$path。请先备份并确认旧版本，再单独迁移。"
     }
 }
-$core = @('SKILL.md','scripts\preflight_check.ps1','scripts\build.ps1','scripts\NativeRunner.cs',
-          'scripts\ProbeSymbols.cs','scripts\ReflectIds.cs','scripts\ReleaseVerify.cs',
-          'scripts\page_manifest_gate.py','scripts\pdf_object_gate.py','scripts\create_pdf_viewer_copy.py','scripts\visual_qa_audit.py','scripts\query_eplan_docs.py',
-          'scripts\make_gb_a3_frame.py','references\start-here.md','references\release-evidence.md','references\pdf-object-verification.md')
+$core = @(
+    'SKILL.md',
+    'scripts\preflight_check.ps1',
+    'scripts\build.ps1',
+    'scripts\NativeRunner.cs',
+    'scripts\ProbeSymbols.cs',
+    'scripts\ReflectIds.cs',
+    'scripts\ReleaseVerify.cs',
+    'scripts\page_manifest_gate.py',
+    'scripts\pdf_object_gate.py',
+    'scripts\create_pdf_viewer_copy.py',
+    'scripts\visual_qa_audit.py',
+    'scripts\query_eplan_docs.py',
+    'scripts\make_gb_a3_frame.py',
+    'references\start-here.md',
+    'references\release-evidence.md',
+    'references\eplan-29-compat.md',
+    'references\existing-project-rework.md',
+    'references\pdf-object-verification.md'
+)
 foreach ($file in $core) {
     if (-not (Test-Path -LiteralPath (Join-Path $skillSrc $file) -PathType Leaf)) {
         throw "安装包缺文件：$file；未安装。"
@@ -82,12 +99,12 @@ if ($InstallVisualDeps) {
     $py = Get-Command python -ErrorAction SilentlyContinue
     if ($py) {
         Write-Host ""
-        Write-Host ">>> 正在安装 Python 视觉质检依赖 (pypdfium2, pdfplumber, pillow, numpy, pypdf)..."
+        Write-Host ">>> 正在安装 Python 视觉与 PDF 核验依赖 (pypdfium2, pdfplumber, pillow, numpy, pypdf)..."
         & python -m pip install -q pypdfium2 pdfplumber pillow numpy pypdf
         if ($LASTEXITCODE -ne 0) { throw "文件已复制，但视觉依赖安装失败（$LASTEXITCODE）。" }
-        Write-Host "[OK] Python 视觉质检依赖安装完成。"
+        Write-Host "[OK] Python 视觉与 PDF 核验依赖安装完成。"
     } else {
-        Write-Warning "未检测到 python 命令，跳过视觉质检依赖安装。"
+        Write-Warning "未检测到 python 命令，跳过视觉与 PDF 依赖安装。"
     }
 }
 
@@ -123,6 +140,6 @@ if (-not $SkipSmokeTest) {
 
 Write-Host ""
 Write-Host "================================================================"
-Write-Host "  技能文件已复制。请启动新会话，核对加载路径并验证调用。"
+Write-Host "  技能文件已复制 (v2.2.0)。请启动新会话，核对加载路径并验证调用。"
 Write-Host "  手动触发命令：/eplan-electrical-schematic"
 Write-Host "================================================================"
