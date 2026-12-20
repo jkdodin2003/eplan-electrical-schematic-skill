@@ -5,7 +5,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![EPLAN Support](https://img.shields.io/badge/EPLAN%20P8-2.7--2.9%20%7C%202022--2027-success.svg)](#%E5%85%A8%E7%89%88%E6%9C%AC%E6%94%AF%E6%8C%81%E7%9F%A9%E9%98%B5-eplan-2729--20222027)
-[![Version](https://img.shields.io/badge/Release-v2.2.0-brightgreen.svg)](#)
+[![Version](https://img.shields.io/badge/Release-v2.2.0-brightgreen.svg)](https://github.com/jkdodin2003/eplan-electrical-schematic-skill/releases/tag/v2.2.0)
 [![Compatible Agents](https://img.shields.io/badge/Agents-DeepSeek%20Harness%20%7C%20Claude%20Code%20%7C%20Codex%20%7C%20Antigravity-orange.svg)](#)
 
 ---
