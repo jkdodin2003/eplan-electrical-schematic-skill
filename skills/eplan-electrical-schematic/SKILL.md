@@ -1,7 +1,7 @@
 ---
 name: eplan-electrical-schematic
 description: >-
-  当用户要求用 EPLAN Electric P8 新建、转换、修改、校验或交付原生电气图纸、PLC I/O、端子排、BOM、.zw1 工程包或电气 PDF 时使用。也适用于已有 EPLAN 工程返工、跨版本还原或最终交付复核。
+  当用户要求用 EPLAN Electric P8 新建、转换、修改、校验或交付原生电气图纸、PLC I/O、端子排、BOM、.zw1 工程包或电气 PDF 时使用。也适用于已有 EPLAN 工程返工、跨版本还原或最终交付复核。所有元器件强制使用本机官方符号库/部件库/宏库或 EPLAN Data Portal/品牌官网原厂数据，严禁用普通线条/方框手绘拼凑替代。
 user-invocable: true
 disable-model-invocation: false
 ---
@@ -44,6 +44,12 @@ disable-model-invocation: false
 
 ## 二、工程验收要求与常用做法
 
+0. **【元器件强制库源与官网扒取铁律｜严禁线条/方框手绘替代！】**：
+   - **只要图纸上需要放置任何电气元器件（无论是原理图符号、PLC/变频器/伺服/电源/仪表/断路器，还是柜体安装板 2D/3D 器件），一律严禁用普通图形 `Line` / `Rectangle` / `Circle` / `Polygon` 拼凑冒充元器件！**
+   - 必须严格按以下三级优先级获取最专业、最真实的元器件：
+     1. **第一优先（本机 EPLAN 官方符号库 / 部件库 / 宏库 & 客户模板）**：原理图全部使用 `IEC_symbol` / `IEC_single_symbol` / `GB_symbol` / `SPECIAL` 原生符号或经验证的 `.ema`/`.ems` 宏及挂载真实部件编号的原生设备/PLC 对象；安装板布局优先使用部件库自带的图形宏或 3D 宏；
+     2. **第二优先（去官网 / EPLAN Data Portal 扒最专业、最真实的原厂数据）**：本机库里没有的具体型号（如西门子 SIOS、施耐德、ABB、菲尼克斯、魏德米勒、汇川、三菱、欧姆龙、正泰、威图等），必须主动去 **EPLAN Data Portal** 或**品牌官网技术下载页**扒取原厂 `.edz` 部件包、`.ema` 原理图/安装板宏或原厂 2D `.dxf`/`.dwg`（导入后封装为带真实连接点与部件属性的规范 EPLAN 宏/部件）；
+     3. **第三兜底（仅当官网与 Data Portal 均确无该型号现成数据时）**：绝不可画几个普通线条方框凑数！必须基于官方手册真实引脚定义与外形尺寸，使用 EPLAN 原生设备黑盒（`DeviceBox`）/ `PLCBox` + 原生连接点符号（`DCP` / 端子引脚）创建**具备真实电气连接与跨页逻辑的正规对象**（或规范封装 `.ema` 宏），并向用户如实说明哪些型号官网无原厂 `.edz`/`.ema`。
 1. **禁止用普通图形直线（`Line`）冒充电气连线**：原理图导线必须全部由真实符号（`IEC_symbol`/`IEC_single_symbol`）+ 路由节点（`SPECIAL`: `CO`, `TLRU`, `TLRO`, `PCP`, `BP`）经 `new Generate().Connections(project)` 自动计算生成。
 2. **禁止盲猜符号名、变体号、引脚坐标或 Action 参数**：动工前必须先跑 `preflight_check.ps1`、`ProbeSymbols.cs`、`ReflectIds.cs` 或 `query_eplan_docs.py`。注意按整数 ID 遍历符号库时 `SymbolId` 是稀疏不连续的，缺失必须 `continue` 而非 `break`。
 3. **严格匹配本机 EPLAN 运行时（2.7–2.9 vs 2022–2026 vs 2027+）**：
@@ -74,9 +80,10 @@ disable-model-invocation: false
 ## 三、参考六阶段流程（可按项目合并或替换）
 
 1. **阶段 1 · 需求拆解与架构表**：列出页码规划（`/1` 封面目录与参数、`/2` 主回路、`/3` 安全链与控制回路、`/4+` PLC I/O/端子/报表）、完整元器件选型清单（含型号参数）与电位/线号表，确认安全联锁与线圈触点 100% 配对。
-2. **阶段 2 · 环境体检与探库零幻觉**：
+2. **阶段 2 · 环境体检、探库与元器件原厂数据齐套（零幻觉、零手绘拼凑）**：
    - 运行 `powershell -ExecutionPolicy Bypass -File scripts/preflight_check.ps1` 确认本机 EPLAN 版本、模板/图框/宏真实路径与 Python 视觉库；
-   - 运行 `scripts/build.ps1 -Module ProbeSymbols` 实测所需符号变体和精确连接点坐标；有疑问时用 `ReflectIds.cs` 或 `scripts/query_eplan_docs.py` 核实。
+   - 运行 `scripts/build.ps1 -Module ProbeSymbols` 实测所需符号变体和精确连接点坐标；有疑问时用 `ReflectIds.cs` 或 `scripts/query_eplan_docs.py` 核实；
+   - **元器件齐套检查**：对照选型清单逐一核对本机符号库/宏库/部件库，凡本机缺件的型号，先从 **EPLAN Data Portal 或品牌官网**下载原厂 `.edz`/`.ema`/原厂 2D DXF·DWG 并规范入库/封装后再动工，严禁跳过库源直接拿普通线条/矩形手绘元器件。
 3. **阶段 3 · 国标图框与毫米网格规划**：
    - 按项目规范用 `scripts/make_gb_a3_frame.py` 生成或复用 A3 `.fn1` 图框；默认输出到项目工作目录，不自行安装或覆盖共享主数据。
    - 按 [`references/layout-aesthetics-and-collision.md`](./references/layout-aesthetics-and-collision.md) 选用合适的项目坐标网格，确保待相连连接点严格共线（误差 `0 mm`）。
