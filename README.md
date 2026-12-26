@@ -1,12 +1,16 @@
 # ⚡ EPLAN Electric P8 AI 工业级电气图纸技能 (Skill v2.2.0)
 
+**简体中文** | [English](./README.en.md)
+
 > **全面支持 EPLAN Electric P8 `2.7–2.9 SP1` 与 `2022–2027` 全版本！**
-> 让 DeepSeek Harness / Claude Code / Codex / Antigravity 稳定产出「**IEC/GB 标准、原生网表闭环、出版级零碰撞排版、老图改图不写花不返工、可独立空目录还原 `.zw1`**」的专业电气工程。
+> 让 DeepSeek Harness / Claude Code / Codex / Antigravity / Cursor 稳定产出「**IEC/GB 标准、官方库/官网原厂元器件（严禁散线手绘）、原生网表闭环、出版级零碰撞排版、老图改图不写花不返工、可独立空目录还原 `.zw1`**」的专业电气工程。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![EPLAN Support](https://img.shields.io/badge/EPLAN%20P8-2.7--2.9%20%7C%202022--2027-success.svg)](#%E5%85%A8%E7%89%88%E6%9C%AC%E6%94%AF%E6%8C%81%E7%9F%A9%E9%98%B5-eplan-2729--20222027)
 [![Version](https://img.shields.io/badge/Release-v2.2.0-brightgreen.svg)](https://github.com/jkdodin2003/eplan-electrical-schematic-skill/releases/tag/v2.2.0)
-[![Compatible Agents](https://img.shields.io/badge/Agents-DeepSeek%20Harness%20%7C%20Claude%20Code%20%7C%20Codex%20%7C%20Antigravity-orange.svg)](#)
+[![Compatible Agents](https://img.shields.io/badge/Agents-DeepSeek%20Harness%20%7C%20Claude%20Code%20%7C%20Codex%20%7C%20Antigravity%20%7C%20Cursor-orange.svg)](#)
+
+**姐妹仓库推荐**：需要无头 **AutoCAD / AutoCAD Electrical (ACADE 2020–2027+)** 电气原理图、老图改造与柜体布局？请移步 👉 [`autocad-electrical-schematic-skill`](https://github.com/jkdodin2003/autocad-electrical-schematic-skill)
 
 ---
 
@@ -187,6 +191,19 @@ eplan-electrical-schematic-skill/
 ```powershell
 python -m unittest discover -s tests -v
 ```
+
+---
+
+## 🌐 工业自动化 AI 开源生态全家桶（`jkdodin2003`）
+
+| 开源项目 | 领域与核心能力 |
+| :--- | :--- |
+| **[`eplan-electrical-schematic-skill`](https://github.com/jkdodin2003/eplan-electrical-schematic-skill)**（本仓库） | EPLAN Electric P8（2.7–2.9 & 2022–2027）原生 API 电气图纸与老图改造技能 |
+| **[`autocad-electrical-schematic-skill`](https://github.com/jkdodin2003/autocad-electrical-schematic-skill)** | AutoCAD / ACADE（2020–2027+）无头电气原理图、改图与柜体布局技能 |
+| **[`inovance-autoshop-mcp`](https://github.com/jkdodin2003/inovance-autoshop-mcp)** | 汇川 PLC（H5U/Easy/H3U）零界面无头 MCP + 原厂编译 + HMI 点表导出 |
+| **[`xinje-automation-mcp`](https://github.com/jkdodin2003/xinje-automation-mcp)** | 信捷 PLC（XDPPro 梯形图/C/ST）与 TouchWin 触摸屏（`.txp`）无头双 MCP |
+| **[`proface-gpproex-mcp`](https://github.com/jkdodin2003/proface-gpproex-mcp)** | 普洛菲斯 Pro-face GP-Pro EX（`.prx`/`.prxe`）231 机型无头 HMI MCP |
+| **[`ai-ics-guide`](https://github.com/jkdodin2003/ai-ics-guide)** | AI 工控实战向导桌面软件：勾选上述工控 MCP/Skill 一键生成部署提示词与 SOP |
 
 ---
 
